@@ -107,9 +107,9 @@ jobs:
           New-Item -ItemType Directory -Force build/jpackage-input, build/package | Out-Null
           jar --create --file build/jpackage-input/AirthzInjector.jar --main-class AirthzInjector -C build/injector .
           jpackage --type app-image --name AirthzInjector --input build/jpackage-input --main-jar AirthzInjector.jar --main-class AirthzInjector --add-modules jdk.attach --dest build/package --win-console
-          New-Item -ItemType Directory -Force build/package/AirthzInjector/build/Release, build/package/AirthzInjector/runtime | Out-Null
-          Copy-Item build/Release/Airthz.dll build/package/AirthzInjector/build/Release/Airthz.dll -Force
-          Copy-Item PrestigeInspiredNativeStarter/runtime/AirthzRuntime-v3.jar build/package/AirthzInjector/runtime/AirthzRuntime-v3.jar -Force
+          New-Item -ItemType Directory -Force build/package/AirthzInjector/airthz/build/Release, build/package/AirthzInjector/airthz/runtime | Out-Null
+          Copy-Item build/Release/Airthz.dll build/package/AirthzInjector/airthz/build/Release/Airthz.dll -Force
+          Copy-Item PrestigeInspiredNativeStarter/runtime/AirthzRuntime-v3.jar build/package/AirthzInjector/airthz/runtime/AirthzRuntime-v3.jar -Force
 
       - name: Upload Airthz build artifacts
         uses: actions/upload-artifact@v4
