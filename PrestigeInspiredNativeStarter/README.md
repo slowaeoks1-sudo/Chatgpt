@@ -61,7 +61,7 @@ Can-Retransform-Classes: true
 jar --create --file runtime\AirthzRuntime-v3.jar --manifest build\agent-jar\MANIFEST.MF -C build\agent-jar .
 ```
 
-The GitHub Actions workflow also builds the Windows DLL, compiles the injector, packages the self-contained runtime JAR, and creates a standalone `AirthzInjector.exe` app image with a bundled Java runtime. It publishes an `airthz-windows-x64` artifact on successful runs. The packaged injector includes the expected `build\\Release\\Airthz.dll` and `runtime\\AirthzRuntime-v3.jar` paths beside the executable.
+The GitHub Actions workflow also builds the Windows DLL, compiles the injector, packages the self-contained runtime JAR, and creates a standalone `AirthzInjector.exe` app image with a bundled Java runtime. It publishes an `airthz-windows-x64` artifact on successful runs. The packaged injector includes an `airthz` subfolder containing the expected `build\\Release\\Airthz.dll` and `runtime\\AirthzRuntime-v3.jar` files.
 
 ## Build and run the injector
 
