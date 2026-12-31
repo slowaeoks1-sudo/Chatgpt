@@ -27,6 +27,10 @@ public class AirthzInjector {
         }
 
         Path root = resolveRoot();
+        if (!Files.isRegularFile(root.resolve(Path.of("build", "Release", "Airthz.dll")))
+                && Files.isRegularFile(root.resolve(Path.of("airthz", "build", "Release", "Airthz.dll")))) {
+            root = root.resolve("airthz");
+        }
         Path dll = root.resolve(Path.of("build", "Release", "Airthz.dll"));
         Path runtime = root.resolve(Path.of("runtime", "AirthzRuntime-v3.jar"));
 
