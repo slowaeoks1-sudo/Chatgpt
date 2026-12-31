@@ -64,7 +64,7 @@ jobs:
           New-Item -ItemType Directory -Force $agent | Out-Null
           Copy-Item "$runtime/build/*" $agent -Recurse -Force
           Push-Location $agent
-          jar xf "../../asm-9.7.1.jar"
+          jar xf "../asm-9.7.1.jar"
           Remove-Item "META-INF/MANIFEST.MF" -ErrorAction SilentlyContinue
           Pop-Location
           @"
