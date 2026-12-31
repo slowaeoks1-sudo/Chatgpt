@@ -11,7 +11,7 @@ public final class AirthzMenuIntegrationSmokeTest {
         AirthzClientState state = AirthzClientState.getInstance();
         state.setMenuOpen(false);
 
-        AirthzUiBridge.toggleFromKeyboard(keyboard);
+        AirthzCore.onMinecraftKey(keyboard, 1, new class_11908(344));
         check(state.isMenuOpen(), "menu state opens");
         check(client.field_1755 != null, "generated screen is installed");
         check(client.field_1755.getClass().getName().equals("net.minecraft.class_437$AirthzScreen"),
