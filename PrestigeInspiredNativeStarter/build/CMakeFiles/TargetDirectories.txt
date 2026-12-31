@@ -1,0 +1,3 @@
+C:/Users/Administrator/Downloads/PrestigeInspiredNativeStarter/PrestigeInspiredNativeStarter/build/CMakeFiles/AirthzAgent.dir
+C:/Users/Administrator/Downloads/PrestigeInspiredNativeStarter/PrestigeInspiredNativeStarter/build/CMakeFiles/ALL_BUILD.dir
+C:/Users/Administrator/Downloads/PrestigeInspiredNativeStarter/PrestigeInspiredNativeStarter/build/CMakeFiles/ZERO_CHECK.dir

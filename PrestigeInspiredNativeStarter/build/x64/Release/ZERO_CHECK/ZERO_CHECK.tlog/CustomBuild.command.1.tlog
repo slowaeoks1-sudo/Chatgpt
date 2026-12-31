@@ -1,0 +1,10 @@
+^C:\USERS\ADMINISTRATOR\DOWNLOADS\PRESTIGEINSPIREDNATIVESTARTER\PRESTIGEINSPIREDNATIVESTARTER\BUILD\CMAKEFILES\78341119658D8CAB51D1BF90A451F428\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/Users/Administrator/Downloads/PrestigeInspiredNativeStarter/PrestigeInspiredNativeStarter -BC:/Users/Administrator/Downloads/PrestigeInspiredNativeStarter/PrestigeInspiredNativeStarter/build --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/Users/Administrator/Downloads/PrestigeInspiredNativeStarter/PrestigeInspiredNativeStarter/build/Airthz.slnx
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
