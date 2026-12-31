@@ -72,7 +72,7 @@ public final class AirthzUiBridge {
             fill.invoke(context, left, top, left + panelWidth, top + 38, 0xFF171E2C);
             fill.invoke(context, left, top + 38, left + sidebarWidth, top + panelHeight, 0xFF111722);
             fill.invoke(context, contentLeft, top + 38, contentLeft + 1, top + panelHeight, 0xFF273246);
-            drawText.invoke(context, textRenderer, "AIRHTZ", left + 16, top + 13, 0xFF8CB8FF);
+            drawText.invoke(context, textRenderer, "AIRTHZ", left + 16, top + 13, 0xFF8CB8FF);
             drawText.invoke(context, textRenderer, "MINECRAFT 1.21.11  /  RIGHT SHIFT TO CLOSE",
                     left + 104, top + 15, 0xFF9BA8BC);
 
@@ -140,7 +140,7 @@ public final class AirthzUiBridge {
     public static boolean mouseClicked(Object screen, Object click, boolean doubled) {
         try {
             int button = ((Number) click.getClass().getMethod("button").invoke(click)).intValue();
-            if (button != 0) return false;
+            if (button != 0) return true;
             double mouseX = ((Number) click.getClass().getMethod("x").invoke(click)).doubleValue();
             double mouseY = ((Number) click.getClass().getMethod("y").invoke(click)).doubleValue();
 
@@ -182,7 +182,7 @@ public final class AirthzUiBridge {
         } catch (Throwable error) {
             AirthzCore.log("Airthz screen mouse handler failed: " + error);
         }
-        return false;
+        return true;
     }
 
     public static void close(Object screen) {
