@@ -36,9 +36,10 @@ jobs:
         run: |
           $runtime = "PrestigeInspiredNativeStarter/runtime"
           New-Item -ItemType Directory -Force "$runtime/build" | Out-Null
-          javac -d "$runtime/build" "$runtime/AirthzRuntime.java" "$runtime/AirthzModuleRegistry.java"
-          javac -cp "$runtime/build" -d "$runtime/build" "$runtime/AirthzModuleRegistrySmokeTest.java"
+          javac -d "$runtime/build" "$runtime/AirthzRuntime.java" "$runtime/AirthzModuleRegistry.java" "$runtime/AirthzClientState.java" "$runtime/AirthzSettings.java"
+          javac -cp "$runtime/build" -d "$runtime/build" "$runtime/AirthzModuleRegistrySmokeTest.java" "$runtime/AirthzUiStateSmokeTest.java"
           java -cp "$runtime/build" AirthzModuleRegistrySmokeTest
+          java -cp "$runtime/build" AirthzUiStateSmokeTest
 
       - name: Compile injector
         shell: pwsh
