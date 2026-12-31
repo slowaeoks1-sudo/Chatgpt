@@ -23,6 +23,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Download ASM bytecode library
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          Invoke-WebRequest -Uri "https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.7.1/asm-9.7.1.jar" -OutFile "build/asm-9.7.1.jar"
+
       - name: Configure native project
         shell: pwsh
         run: cmake -S PrestigeInspiredNativeStarter -B build/airthz -A x64
@@ -31,18 +37,57 @@ jobs:
         shell: pwsh
         run: cmake --build build/airthz --config Release
 
-      - name: Compile Java runtime and smoke test
+      - name: Compile Java runtime and run smoke tests
         shell: pwsh
         run: |
           $runtime = "PrestigeInspiredNativeStarter/runtime"
+          $asm = "build/asm-9.7.1.jar"
           New-Item -ItemType Directory -Force "$runtime/build" | Out-Null
-          javac -d "$runtime/build" "$runtime/AirthzRuntime.java" "$runtime/AirthzModuleRegistry.java" "$runtime/AirthzClientState.java" "$runtime/AirthzSettings.java"
-          javac -cp "$runtime/build" -d "$runtime/build" "$runtime/AirthzModuleRegistrySmokeTest.java" "$runtime/AirthzUiStateSmokeTest.java"
-          java -cp "$runtime/build" AirthzModuleRegistrySmokeTest
-          java -cp "$runtime/build" AirthzUiStateSmokeTest
+          $sources = @(
+            "$runtime/AirthzRuntime.java",
+            "$runtime/AirthzUiBridge.java",
+            "$runtime/AirthzScreenFactory.java",
+            "$runtime/AirthzModuleRegistry.java",
+            "$runtime/AirthzClientState.java",
+            "$runtime/AirthzSettings.java"
+          )
+          javac -cp $asm -d "$runtime/build" $sources
+          javac -cp "$runtime/build;$asm" -d "$runtime/build" "$runtime/AirthzModuleRegistrySmokeTest.java" "$runtime/AirthzUiStateSmokeTest.java"
+          java -cp "$runtime/build;$asm" AirthzModuleRegistrySmokeTest
+          java -cp "$runtime/build;$asm" AirthzUiStateSmokeTest
+
+      - name: Package self-contained Java agent
+        shell: pwsh
+        run: |
+          $runtime = "PrestigeInspiredNativeStarter/runtime"
+          $agent = "build/agent-jar"
+          New-Item -ItemType Directory -Force $agent | Out-Null
+          Copy-Item "$runtime/build/*" $agent -Recurse -Force
+          Push-Location $agent
+          jar xf "../../asm-9.7.1.jar"
+          Remove-Item "META-INF/MANIFEST.MF" -ErrorAction SilentlyContinue
+          Pop-Location
+          @"
+          Manifest-Version: 1.0
+          Agent-Class: AirthzRuntime
+          Can-Redefine-Classes: false
+          Can-Retransform-Classes: true
+
+          "@ | Set-Content -Encoding ascii "$agent/MANIFEST.MF"
+          New-Item -ItemType Directory -Force "$runtime" | Out-Null
+          jar --create --file "$runtime/AirthzRuntime-v3.jar" --manifest "$agent/MANIFEST.MF" -C $agent .
 
       - name: Compile injector
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force build/injector | Out-Null
           javac --add-modules jdk.attach -d build/injector PrestigeInspiredNativeStarter/injector/AirthzInjector.java
+
+      - name: Upload Airthz build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: airthz-windows-x64
+          path: |
+            build/airthz/Release/Airthz.dll
+            build/injector/
+            PrestigeInspiredNativeStarter/runtime/AirthzRuntime-v3.jar
