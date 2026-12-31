@@ -23,7 +23,7 @@ public final class AirthzUiBridge {
         try {
             Object client = findClient(keyboard);
             if (client == null) {
-                AirthzRuntime.log("Could not locate MinecraftClient from Keyboard.");
+                AirthzBootstrap.log("Could not locate MinecraftClient from Keyboard.");
                 return;
             }
             minecraftClient = client;
@@ -34,15 +34,15 @@ public final class AirthzUiBridge {
             if (current != null && isAirthzScreen(current)) {
                 setScreen(client, screenType, null);
                 AirthzClientState.getInstance().setMenuOpen(false);
-                AirthzRuntime.log("Airthz menu closed.");
+                AirthzBootstrap.log("Airthz menu closed.");
             } else {
                 Object menu = AirthzScreenFactory.create(loader, screenType);
                 setScreen(client, screenType, menu);
                 AirthzClientState.getInstance().setMenuOpen(true);
-                AirthzRuntime.log("Airthz menu opened.");
+                AirthzBootstrap.log("Airthz menu opened.");
             }
         } catch (Throwable error) {
-            AirthzRuntime.log("Unable to toggle Airthz menu: " + error);
+            AirthzBootstrap.log("Unable to toggle Airthz menu: " + error);
             error.printStackTrace();
         }
     }
@@ -120,7 +120,7 @@ public final class AirthzUiBridge {
                     "Click a module to toggle it  •  " + modules.size() + " modules",
                     contentLeft + 18, top + panelHeight - 22, 0xFF718198);
         } catch (Throwable error) {
-            AirthzRuntime.log("Airthz screen render failed: " + error);
+            AirthzBootstrap.log("Airthz screen render failed: " + error);
         }
     }
 
@@ -132,7 +132,7 @@ public final class AirthzUiBridge {
                 return true;
             }
         } catch (Throwable error) {
-            AirthzRuntime.log("Airthz screen key handler failed: " + error);
+            AirthzBootstrap.log("Airthz screen key handler failed: " + error);
         }
         return false;
     }
@@ -179,7 +179,7 @@ public final class AirthzUiBridge {
                 }
             }
         } catch (Throwable error) {
-            AirthzRuntime.log("Airthz screen mouse handler failed: " + error);
+            AirthzBootstrap.log("Airthz screen mouse handler failed: " + error);
         }
         return false;
     }
@@ -195,7 +195,7 @@ public final class AirthzUiBridge {
             setScreen(client, screenType, null);
             AirthzClientState.getInstance().setMenuOpen(false);
         } catch (Throwable error) {
-            AirthzRuntime.log("Unable to close Airthz menu: " + error);
+            AirthzBootstrap.log("Unable to close Airthz menu: " + error);
         }
     }
 
