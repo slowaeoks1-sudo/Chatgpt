@@ -64,12 +64,12 @@ jobs:
             "$runtime/AirthzProfile.java"
           )
           javac -cp $asm -d "$runtime/build" $sources
-          javac -cp "$runtime/build;$asm" -d "$runtime/build" "$runtime/AirthzModuleRegistrySmokeTest.java" "$runtime/AirthzUiStateSmokeTest.java" "$runtime/AirthzProfileSmokeTest.java"
-          java -cp "$runtime/build;$asm" AirthzModuleRegistrySmokeTest
-          java -cp "$runtime/build;$asm" AirthzUiStateSmokeTest
-          java -cp "$runtime/build;$asm" AirthzProfileSmokeTest
-          $testSupport = Get-ChildItem "$runtime/testsupport" -Filter "*.java" -Recurse | ForEach-Object { $_.FullName }
           New-Item -ItemType Directory -Force "$runtime/test-build" | Out-Null
+          javac -cp "$runtime/build;$asm" -d "$runtime/test-build" "$runtime/AirthzModuleRegistrySmokeTest.java" "$runtime/AirthzUiStateSmokeTest.java" "$runtime/AirthzProfileSmokeTest.java"
+          java -cp "$runtime/test-build;$runtime/build;$asm" AirthzModuleRegistrySmokeTest
+          java -cp "$runtime/test-build;$runtime/build;$asm" AirthzUiStateSmokeTest
+          java -cp "$runtime/test-build;$runtime/build;$asm" AirthzProfileSmokeTest
+          $testSupport = Get-ChildItem "$runtime/testsupport" -Filter "*.java" -Recurse | ForEach-Object { $_.FullName }
           javac -d "$runtime/test-build" $testSupport
           javac -cp "$runtime/build;$runtime/test-build;$asm" -d "$runtime/test-build" "$runtime/AirthzMenuIntegrationSmokeTest.java"
           java -cp "$runtime/test-build;$runtime/build;$asm" AirthzMenuIntegrationSmokeTest
