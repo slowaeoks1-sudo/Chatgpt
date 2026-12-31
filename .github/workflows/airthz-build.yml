@@ -37,6 +37,12 @@ jobs:
         shell: pwsh
         run: cmake --build build/airthz --config Release
 
+      - name: Stage native DLL at injector path
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/Release | Out-Null
+          Copy-Item build/airthz/Release/Airthz.dll build/Release/Airthz.dll -Force
+
       - name: Compile Java runtime and run smoke tests
         shell: pwsh
         run: |
@@ -95,6 +101,6 @@ jobs:
         with:
           name: airthz-windows-x64
           path: |
-            build/airthz/Release/Airthz.dll
+            build/Release/Airthz.dll
             build/injector/
             PrestigeInspiredNativeStarter/runtime/AirthzRuntime-v3.jar
