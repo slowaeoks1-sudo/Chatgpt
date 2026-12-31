@@ -20,9 +20,9 @@ public final class AirthzProfile {
         try {
             load(PROFILE_PATH);
             AirthzModuleRegistry.getInstance().addListener((module, enabled) -> saveQuietly());
-            AirthzRuntime.log("Profile loaded from " + PROFILE_PATH);
+            AirthzBootstrap.log("Profile loaded from " + PROFILE_PATH);
         } catch (Throwable error) {
-            AirthzRuntime.log("Profile initialization failed: " + error);
+            AirthzBootstrap.log("Profile initialization failed: " + error);
         }
     }
 
@@ -76,7 +76,7 @@ public final class AirthzProfile {
             try {
                 state.setModuleKeybind(id, Integer.parseInt(properties.getProperty(key)));
             } catch (RuntimeException invalid) {
-                AirthzRuntime.log("Ignoring invalid keybind " + key);
+                AirthzBootstrap.log("Ignoring invalid keybind " + key);
             }
         }
 
@@ -85,7 +85,7 @@ public final class AirthzProfile {
             try {
                 state.setSelectedCategory(AirthzModuleRegistry.Category.valueOf(category));
             } catch (IllegalArgumentException invalid) {
-                AirthzRuntime.log("Ignoring invalid saved category: " + category);
+                AirthzBootstrap.log("Ignoring invalid saved category: " + category);
             }
         }
     }
@@ -94,7 +94,7 @@ public final class AirthzProfile {
         try {
             save(PROFILE_PATH);
         } catch (IOException error) {
-            AirthzRuntime.log("Could not save profile: " + error);
+            AirthzBootstrap.log("Could not save profile: " + error);
         }
     }
 }
