@@ -1,63 +1,138 @@
+import java.lang.instrument.ClassFileTransformer;
 import java.lang.instrument.Instrumentation;
+import java.security.ProtectionDomain;
+import java.util.concurrent.atomic.AtomicBoolean;
 
-public class AirthzRuntime {
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 
-    public static void agentmain(
-        String arguments,
-        Instrumentation instrumentation
-    ) {
+public final class AirthzRuntime {
+    private static final AtomicBoolean HOOK_INSTALLED = new AtomicBoolean(false);
+
+    private AirthzRuntime() {}
+
+    public static void agentmain(String arguments, Instrumentation inst) {
         log("Airthz Java runtime loaded.");
-
         try {
             AirthzModuleRegistry registry = AirthzModuleRegistry.getInstance();
             log("Module registry ready: " + registry.getAll().size() + " modules.");
-
-            for (AirthzModuleRegistry.Category category : registry.getCategories()) {
-                log(category.displayName() + ": "
-                        + registry.getByCategory(category).size() + " modules");
+            if (HOOK_INSTALLED.compareAndSet(false, true)) {
+                inst.addTransformer(new KeyboardTransformer(), true);
+                installKeyboardHook(inst);
             }
+            log("Runtime initialization complete.");
+        } catch (Throwable error) {
+            log("Runtime initialization failed: " + error);
+            error.printStackTrace();
+        }
+    }
 
-            ClassLoader minecraftLoader = findMinecraftClassLoader(instrumentation);
-            if (minecraftLoader == null) {
-                log("Minecraft class loader not found; registry initialized, UI integration pending.");
+    private static void installKeyboardHook(Instrumentation inst) {
+        for (Class<?> type : inst.getAllLoadedClasses()) {
+            if (!type.getName().equals("net.minecraft.class_309")) continue;
+            if (!inst.isModifiableClass(type)) {
+                log("Keyboard class is not modifiable.");
+                return;
+            }
+            try {
+                inst.retransformClasses(type);
+                log("Keyboard input hook installed on " + type.getName());
+            } catch (Throwable error) {
+                log("Keyboard retransformation failed: " + error);
+            }
+            return;
+        }
+        log("Keyboard hook will be applied when Minecraft loads its Keyboard class.");
+    }
+
+    /** Called by the transformed Minecraft Keyboard.onKey method. */
+    public static void onMinecraftKey(Object keyboard, int action, Object keyInput) {
+        try {
+            int keyCode = ((Number) keyInput.getClass().getMethod("key").invoke(keyInput)).intValue();
+            if (action != 1) return; // GLFW_PRESS only.
+
+            if (keyCode == AirthzClientState.KEY_RIGHT_SHIFT) {
+                AirthzUiBridge.toggleFromKeyboard(keyboard);
                 return;
             }
 
-            Class<?> screen = Class.forName(
-                    "net.minecraft.class_437",
-                    false,
-                    minecraftLoader
-            );
-            log("Minecraft Screen class found: " + screen.getName());
-            log("Screen inspection complete; no screen has been opened yet.");
-
+            AirthzModuleRegistry registry = AirthzModuleRegistry.getInstance();
+            for (AirthzModuleRegistry.Module module : registry.getAll()) {
+                int bind = AirthzClientState.getInstance().getModuleKeybind(module.id());
+                if (bind == keyCode && bind != AirthzClientState.KEY_UNKNOWN) {
+                    registry.toggle(module.id());
+                }
+            }
         } catch (Throwable error) {
-            log("Runtime initialization failed: " + error);
+            log("Keyboard callback failed: " + error);
         }
     }
 
-    private static ClassLoader findMinecraftClassLoader(Instrumentation instrumentation) {
-        for (Class<?> type : instrumentation.getAllLoadedClasses()) {
-            if (type.getName().equals("net.minecraft.class_310")) {
-                return type.getClassLoader();
+    private static final class KeyboardTransformer implements ClassFileTransformer {
+        private static final String TARGET = "net/minecraft/class_309";
+        private static final String METHOD = "method_1466";
+        private static final String DESCRIPTOR = "(JILnet/minecraft/class_11908;)V";
+
+        @Override
+        public byte[] transform(
+                Module module, ClassLoader loader, String className,
+                Class<?> classBeingRedefined, ProtectionDomain protectionDomain,
+                byte[] classfileBuffer) {
+            if (!TARGET.equals(className) || classfileBuffer == null) return null;
+            try {
+                ClassReader reader = new ClassReader(classfileBuffer);
+                ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
+                boolean[] patched = {false};
+                ClassVisitor visitor = new ClassVisitor(Opcodes.ASM9, writer) {
+                    @Override
+                    public MethodVisitor visitMethod(
+                            int access, String name, String descriptor,
+                            String signature, String[] exceptions) {
+                        MethodVisitor method = super.visitMethod(
+                                access, name, descriptor, signature, exceptions);
+                        if (!METHOD.equals(name) || !DESCRIPTOR.equals(descriptor)) return method;
+                        patched[0] = true;
+                        return new MethodVisitor(Opcodes.ASM9, method) {
+                            @Override
+                            public void visitCode() {
+                                super.visitCode();
+                                // onKey(long window, int action, KeyInput input):
+                                // local 3 = action; local 4 = input.
+                                super.visitVarInsn(Opcodes.ALOAD, 0);
+                                super.visitVarInsn(Opcodes.ILOAD, 3);
+                                super.visitVarInsn(Opcodes.ALOAD, 4);
+                                super.visitMethodInsn(
+                                        Opcodes.INVOKESTATIC, "AirthzRuntime",
+                                        "onMinecraftKey",
+                                        "(Ljava/lang/Object;ILjava/lang/Object;)V", false);
+                            }
+                        };
+                    }
+                };
+                reader.accept(visitor, 0);
+                if (!patched[0]) {
+                    log("Keyboard.onKey target method signature was not found.");
+                    return null;
+                }
+                log("Prepared Minecraft Keyboard bytecode hook.");
+                return writer.toByteArray();
+            } catch (Throwable error) {
+                log("Keyboard transformation failed: " + error);
+                return null;
             }
         }
-        return null;
     }
 
-    private static void log(String message) {
+    static void log(String message) {
         try {
             java.nio.file.Files.writeString(
-                    java.nio.file.Path.of(
-                            System.getProperty("java.io.tmpdir"),
-                            "AirthzRuntime.log"
-                    ),
+                    java.nio.file.Path.of(System.getProperty("java.io.tmpdir"), "AirthzRuntime.log"),
                     "[Airthz] " + message + System.lineSeparator(),
                     java.nio.file.StandardOpenOption.CREATE,
-                    java.nio.file.StandardOpenOption.APPEND
-            );
-        } catch (Exception ignored) {
-            // Logging must never prevent the agent from initializing.
-        }
+                    java.nio.file.StandardOpenOption.APPEND);
+        } catch (Exception ignored) {}
     }
 }
