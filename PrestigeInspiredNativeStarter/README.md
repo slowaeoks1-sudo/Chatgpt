@@ -78,13 +78,14 @@ Run from the project root so the injector's relative DLL and JAR paths resolve. 
 - **Keyboard hook:** ASM transformer targets Minecraft 1.21.11 intermediary `Keyboard.method_1466(JILnet/minecraft/class_11908;)V`; Right Shift (GLFW key 344) opens/closes the menu.
 - **Generated screen:** defines an Airthz Screen subclass in Minecraft's own class loader, avoiding a compile-time Fabric mod dependency.
 - **Menu:** Crystal, Sword, Mace, Visual, and Utility categories; clicking a module row toggles its registered state.
+- **Profiles:** module enabled states, keybinds, and selected category are saved to the user's .airthz/profile.properties file.
 - **Module registry:** exposes module lookup, category filtering, enable/disable/toggle operations, and state-change listeners.
 - **State/settings foundation:** stores selected category, module keybinds, and typed boolean/number/choice settings.
 - **Smoke tests:** verify registry behavior, menu state, keybinds, setting validation, and configuration persistence.
 
 ## Known limitations and next work
 
-- The first menu build is a runtime integration prototype. Confirm it against the exact OneClient Minecraft 1.21.11 JVM; if the launcher uses different mappings or class-loader visibility, adjust the transformer accordingly.
+- The first menu build is a runtime integration prototype. CI runs a mocked Minecraft API test for screen generation, drawing calls, module clicks, and Escape handling. Confirm it against the exact OneClient Minecraft 1.21.11 JVM; if the launcher uses different mappings or class-loader visibility, adjust the transformer accordingly.
 - The initial UI has category selection and module toggles. Search, scrolling, per-module setting controls, and persisted profile loading are not wired into the screen yet.
 - The listed combat and utility modules are placeholders. Each needs a separate, tested implementation; the registry alone does not implement gameplay behavior.
 - Native render hooks, advanced visuals, and module behavior remain future work.
