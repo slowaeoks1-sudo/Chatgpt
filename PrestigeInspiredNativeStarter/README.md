@@ -1,25 +1,21 @@
-# Prestige-inspired native Minecraft client — starter
+# Airthz — native Minecraft client foundation
 
-This is a **native x64 JVMTI agent skeleton**, not a finished Minecraft client and not a post-launch process injector. It establishes the native/JVM boundary without using remote-process injection techniques.
+Airthz is an original Windows client project for Minecraft Java Edition 1.21.11. The current starter combines a native x64 JVMTI DLL, a Java Attach API injector, a Java agent runtime, and a Minecraft-independent module registry.
 
-## Why this loading model
-
-Minecraft Java Edition runs inside a JVM. A native DLL loaded into `javaw.exe` does not automatically gain safe access to Minecraft's Java classes. The supported JVM agent entry point (`Agent_OnLoad`) provides a JVMTI environment and a place to coordinate with the JVM. This starter is loaded at JVM startup using `-agentpath`.
-
-A normal Minecraft launcher may not expose custom JVM arguments in a convenient way. For the first test, use a local test Java program or a launcher profile that permits adding JVM arguments. Do not attach this to a third-party process or bypass another product's authentication.
+This is an early foundation, **not a finished client**. The module registry stores module metadata and enabled state; it does not yet implement gameplay actions, rendering, or the in-game GUI.
 
 ## Requirements
 
 - Windows 11 x64
 - Visual Studio 2022 with **Desktop development with C++**
 - CMake 3.24+
-- 64-bit JDK 21 (set `JAVA_HOME` to its installation directory)
+- 64-bit JDK 21 (set `JAVA_HOME` to the JDK installation directory)
 
-Minecraft 1.21.11's exact runtime Java requirement should be checked against the official game release metadata before integration. The native agent must match the JVM architecture and supported JVMTI version.
+Use a Java runtime compatible with the exact Minecraft 1.21.11 release you launch. The injector and target Minecraft JVM must have compatible architectures.
 
-## Build
+## Build the native DLL
 
-Open a **Developer PowerShell for VS 2022**:
+Open **Developer PowerShell for VS 2022** in this project directory:
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
@@ -27,25 +23,58 @@ cmake -S . -B build -A x64
 cmake --build build --config Release
 ```
 
-The DLL will be under `build\Release\prestige_inspired_agent.dll` (or the generator's equivalent output directory).
+The expected output is `build\Release\Airthz.dll`.
 
-## Safe smoke test
+## Build the Java agent runtime
 
-Create a tiny Java test class, then run it with the agent:
+The injector expects `runtime\AirthzRuntime-v3.jar`. Build it from the runtime sources:
 
 ```powershell
-java -agentpath:"C:\full\path\to\prestige_inspired_agent.dll" -version
+New-Item -ItemType Directory -Force runtime\build | Out-Null
+javac -d runtime\build runtime\AirthzRuntime.java runtime\AirthzModuleRegistry.java
+@"
+Manifest-Version: 1.0
+Agent-Class: AirthzRuntime
+Can-Redefine-Classes: false
+Can-Retransform-Classes: false
+
+"@ | Set-Content -Encoding ascii runtime\MANIFEST.MF
+jar --create --file runtime\AirthzRuntime-v3.jar --manifest runtime\MANIFEST.MF -C runtime\build .
 ```
 
-The agent writes diagnostic messages to the Windows debugger output. Use DebugView or Visual Studio's Output window to observe them.
+## Build the injector
 
-## Next milestones
+Compile with the JDK's Attach API module:
 
-1. Verify the agent loads in the correct 64-bit JVM.
-2. Add class-load notifications and identify when Minecraft's client classes become available.
-3. Build a Java/JNI bridge for a small, non-invasive in-game overlay.
-4. Add GUI settings, keybinds, and client modules.
+```powershell
+New-Item -ItemType Directory -Force build\injector | Out-Null
+javac --add-modules jdk.attach -d build\injector injector\AirthzInjector.java
+```
 
-## Important limitation
+Run it from the project root so its relative DLL and JAR paths resolve:
 
-This starter does **not** implement a DLL injector, authentication removal for Prestige, Minecraft gameplay modifications, or a client payload. Those require separate implementation and compatibility testing. It is an initial native integration scaffold only.
+```powershell
+java --add-modules jdk.attach -cp build\injector AirthzInjector
+```
+
+Select the Minecraft Java process, not the injector process. Only attach to a Minecraft instance you own or are authorized to modify. Do not use this project to bypass another product's authentication.
+
+## Current implementation
+
+- **Native agent:** Windows x64 JVMTI library with attach/load entry points and Minecraft class detection.
+- **Java runtime:** attaches through the Java instrumentation agent entry point and discovers the Minecraft class loader.
+- **Injector:** lists JVM processes and loads the native DLL and Java runtime into the selected JVM.
+- **Module registry:** defines the initial Crystal, Sword, Mace, Visual, and Utility categories; exposes module lookup, category filtering, enable/disable/toggle operations, and state-change listeners.
+
+The registry is deliberately independent of Minecraft classes so it can be tested and extended before UI integration. Module names are placeholders for Airthz's own implementations; no Prestige source or payload is included.
+
+## Next engineering milestones
+
+1. Add automated tests for module registration and state changes.
+2. Implement a compatible Minecraft 1.21.11 input/render integration.
+3. Build the Right Shift menu and category/module controls.
+4. Add settings and implement modules individually, beginning with harmless visual features.
+
+## Important limitations
+
+The current runtime only discovers Minecraft classes; it does not yet create or display a Screen. The native agent and injector provide the loading foundation, not a working in-game interface. Rendering, key handling, settings persistence, and module behavior still need implementation and compatibility testing.
