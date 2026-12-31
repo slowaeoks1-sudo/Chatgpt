@@ -1,6 +1,4 @@
-
 import java.lang.instrument.Instrumentation;
-import java.lang.reflect.Constructor;
 
 public class AirthzRuntime {
 
@@ -8,54 +6,58 @@ public class AirthzRuntime {
         String arguments,
         Instrumentation instrumentation
     ) {
-        log("Screen inspection started.");
+        log("Airthz Java runtime loaded.");
 
         try {
-            ClassLoader loader = null;
+            AirthzModuleRegistry registry = AirthzModuleRegistry.getInstance();
+            log("Module registry ready: " + registry.getAll().size() + " modules.");
 
-            for (Class<?> type : instrumentation.getAllLoadedClasses()) {
-                if (type.getName().equals("net.minecraft.class_310")) {
-                    loader = type.getClassLoader();
-                    break;
-                }
+            for (AirthzModuleRegistry.Category category : registry.getCategories()) {
+                log(category.displayName() + ": "
+                        + registry.getByCategory(category).size() + " modules");
             }
 
-            if (loader == null) {
-                log("Minecraft loader not found.");
+            ClassLoader minecraftLoader = findMinecraftClassLoader(instrumentation);
+            if (minecraftLoader == null) {
+                log("Minecraft class loader not found; registry initialized, UI integration pending.");
                 return;
             }
 
             Class<?> screen = Class.forName(
-                "net.minecraft.class_437",
-                false,
-                loader
+                    "net.minecraft.class_437",
+                    false,
+                    minecraftLoader
             );
-
-            log("Screen class found: " + screen.getName());
-
-            for (Constructor<?> constructor :
-                    screen.getDeclaredConstructors()) {
-                log("Constructor: " + constructor);
-            }
-
-            log("Screen inspection completed.");
+            log("Minecraft Screen class found: " + screen.getName());
+            log("Screen inspection complete; no screen has been opened yet.");
 
         } catch (Throwable error) {
-            log("Screen inspection failed: " + error);
+            log("Runtime initialization failed: " + error);
         }
+    }
+
+    private static ClassLoader findMinecraftClassLoader(Instrumentation instrumentation) {
+        for (Class<?> type : instrumentation.getAllLoadedClasses()) {
+            if (type.getName().equals("net.minecraft.class_310")) {
+                return type.getClassLoader();
+            }
+        }
+        return null;
     }
 
     private static void log(String message) {
         try {
             java.nio.file.Files.writeString(
-                java.nio.file.Path.of(
-                    System.getProperty("java.io.tmpdir"),
-                    "AirthzRuntime.log"
-                ),
-                "[Airthz] " + message + System.lineSeparator(),
-                java.nio.file.StandardOpenOption.CREATE,
-                java.nio.file.StandardOpenOption.APPEND
+                    java.nio.file.Path.of(
+                            System.getProperty("java.io.tmpdir"),
+                            "AirthzRuntime.log"
+                    ),
+                    "[Airthz] " + message + System.lineSeparator(),
+                    java.nio.file.StandardOpenOption.CREATE,
+                    java.nio.file.StandardOpenOption.APPEND
             );
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+            // Logging must never prevent the agent from initializing.
+        }
     }
 }
