@@ -18,6 +18,7 @@ public final class AirthzRuntime {
         log("Airthz Java runtime loaded.");
         try {
             AirthzModuleRegistry registry = AirthzModuleRegistry.getInstance();
+            AirthzProfile.initialize();
             log("Module registry ready: " + registry.getAll().size() + " modules.");
             if (HOOK_INSTALLED.compareAndSet(false, true)) {
                 inst.addTransformer(new KeyboardTransformer(), true);
