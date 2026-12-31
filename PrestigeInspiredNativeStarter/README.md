@@ -72,15 +72,17 @@ Select the Minecraft Java process, not the injector process. Only attach to a Mi
 - **Java runtime:** initializes the module registry, then discovers the Minecraft class loader and Screen class.
 - **Injector:** lists JVM processes and loads the native DLL and Java runtime into the selected JVM.
 - **Module registry:** defines the initial Crystal, Sword, Mace, Visual, and Utility categories; exposes module lookup, category filtering, enable/disable/toggle operations, and state-change listeners.
-- **Smoke test:** verifies category contents, case-insensitive lookup, state changes, listener notifications, and invalid module handling.
+- **Menu state:** tracks menu visibility, selected category, and per-module GLFW keybinds (Right Shift is key code 344).
+- **Settings:** provides validated boolean, numeric, and choice settings with Properties-based save/load.
+- **Smoke tests:** verify registry behavior, menu state, keybinds, setting validation, and configuration persistence.
 
 The registry is deliberately independent of Minecraft classes so it can be tested and extended before UI integration. Module names are placeholders for Airthz's own implementations; no Prestige source or payload is included.
 
 ## Next engineering milestones
 
-1. Add settings and keybind models to the registry.
-2. Implement a compatible Minecraft 1.21.11 input/render integration.
-3. Build the Right Shift menu and category/module controls.
+1. Implement a compatible Minecraft 1.21.11 input/render integration.
+2. Connect the menu state and settings model to a Right Shift menu.
+3. Add settings controls and persist user configuration.
 4. Add and test modules individually, beginning with harmless visual features.
 
 ## Important limitations
