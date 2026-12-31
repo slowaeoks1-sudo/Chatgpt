@@ -16,7 +16,7 @@ public final class AirthzScreenFactory {
 
     public static Object create(ClassLoader loader, Class<?> screenType) throws Exception {
         Class<?> generated = AirthzUiBridge.cacheGeneratedScreen(loadOrDefine(loader, screenType));
-        Class<?> textType = Class.forName(TEXT, false, loader);
+        Class<?> textType = Class.forName(TEXT.replace("/", "."), false, loader);
         Object title = textType.getMethod("method_43470", String.class).invoke(null, "Airthz");
         Constructor<?> constructor = generated.getConstructor(textType);
         return constructor.newInstance(title);
