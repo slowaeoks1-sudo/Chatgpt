@@ -51,6 +51,7 @@ jobs:
           New-Item -ItemType Directory -Force "$runtime/build" | Out-Null
           $sources = @(
             "$runtime/AirthzRuntime.java",
+            "$runtime/AirthzBootstrap.java",
             "$runtime/AirthzUiBridge.java",
             "$runtime/AirthzScreenFactory.java",
             "$runtime/AirthzModuleRegistry.java",
