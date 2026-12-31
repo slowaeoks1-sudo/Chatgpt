@@ -159,6 +159,7 @@ public final class AirthzUiBridge {
                     int rowTop = top + 68 + i * 34;
                     if (mouseY >= rowTop - 5 && mouseY <= rowTop + 22) {
                         AirthzClientState.getInstance().setSelectedCategory(categories[i]);
+                        AirthzProfile.saveQuietly();
                         return true;
                     }
                 }
