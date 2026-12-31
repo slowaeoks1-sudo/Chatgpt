@@ -49,12 +49,14 @@ jobs:
             "$runtime/AirthzScreenFactory.java",
             "$runtime/AirthzModuleRegistry.java",
             "$runtime/AirthzClientState.java",
-            "$runtime/AirthzSettings.java"
+            "$runtime/AirthzSettings.java",
+            "$runtime/AirthzProfile.java"
           )
           javac -cp $asm -d "$runtime/build" $sources
-          javac -cp "$runtime/build;$asm" -d "$runtime/build" "$runtime/AirthzModuleRegistrySmokeTest.java" "$runtime/AirthzUiStateSmokeTest.java"
+          javac -cp "$runtime/build;$asm" -d "$runtime/build" "$runtime/AirthzModuleRegistrySmokeTest.java" "$runtime/AirthzUiStateSmokeTest.java" "$runtime/AirthzProfileSmokeTest.java"
           java -cp "$runtime/build;$asm" AirthzModuleRegistrySmokeTest
           java -cp "$runtime/build;$asm" AirthzUiStateSmokeTest
+          java -cp "$runtime/build;$asm" AirthzProfileSmokeTest
 
       - name: Package self-contained Java agent
         shell: pwsh
