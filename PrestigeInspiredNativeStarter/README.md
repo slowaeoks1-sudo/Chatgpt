@@ -1,8 +1,10 @@
 # Airthz — native Minecraft client foundation
 
-Airthz is an original Windows client project for Minecraft Java Edition 1.21.11. The current starter combines a native x64 JVMTI DLL, a Java Attach API injector, a Java agent runtime, and a Minecraft-independent module registry.
+Airthz is an original Windows client project for Minecraft Java Edition 1.21.11. It uses a native x64 JVMTI DLL, a Java Attach API injector, and a self-contained Java instrumentation runtime. It is designed to attach to a running Minecraft JVM launched by OneClient.
 
-This is an early foundation, **not a finished client**. The module registry stores module metadata and enabled state; it does not yet implement gameplay actions, rendering, or the in-game GUI.
+The current branch contains the first in-game menu implementation path: a Java instrumentation transformer for Minecraft's 1.21.11 keyboard handler, a generated Screen subclass defined in Minecraft's class loader, and a reflective renderer for the Airthz categories and module toggles.
+
+This is still an early client foundation. **The menu code compiles in CI, but must be tested in the actual OneClient/Minecraft runtime before it can be called confirmed working.** Gameplay modules are metadata/toggles only; their individual behavior is not implemented yet.
 
 ## Requirements
 
@@ -10,6 +12,7 @@ This is an early foundation, **not a finished client**. The module registry stor
 - Visual Studio 2022 with **Desktop development with C++**
 - CMake 3.24+
 - 64-bit JDK 21 (set `JAVA_HOME` to the JDK installation directory)
+- Network access to Maven Central for ASM 9.7.1 when building the Java agent
 
 Use a Java runtime compatible with the exact Minecraft 1.21.11 release you launch. The injector and target Minecraft JVM must have compatible architectures.
 
@@ -25,66 +28,63 @@ cmake --build build --config Release
 
 The expected output is `build\Release\Airthz.dll`.
 
-## Build and test the Java runtime
+## Build and test the Java agent
 
-The injector expects `runtime\AirthzRuntime-v3.jar`. Compile the runtime and module registry, then run the dependency-free registry smoke test:
+The runtime uses ASM to instrument the intermediary Minecraft 1.21.11 keyboard method. Download ASM, compile the runtime and smoke tests, then run the tests:
 
 ```powershell
-New-Item -ItemType Directory -Force runtime\build | Out-Null
-javac -d runtime\build runtime\AirthzRuntime.java runtime\AirthzModuleRegistry.java
-javac -cp runtime\build -d runtime\build runtime\AirthzModuleRegistrySmokeTest.java
-java -cp runtime\build AirthzModuleRegistrySmokeTest
+New-Item -ItemType Directory -Force build, runtime\build | Out-Null
+Invoke-WebRequest "https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.7.1/asm-9.7.1.jar" -OutFile build\asm-9.7.1.jar
+
+$asm = "build\asm-9.7.1.jar"
+javac -cp $asm -d runtime\build runtime\AirthzRuntime.java runtime\AirthzUiBridge.java runtime\AirthzScreenFactory.java runtime\AirthzModuleRegistry.java runtime\AirthzClientState.java runtime\AirthzSettings.java
+javac -cp "runtime\build;$asm" -d runtime\build runtime\AirthzModuleRegistrySmokeTest.java runtime\AirthzUiStateSmokeTest.java
+java -cp "runtime\build;$asm" AirthzModuleRegistrySmokeTest
+java -cp "runtime\build;$asm" AirthzUiStateSmokeTest
 ```
 
-After the test passes, package the Java agent:
+Package the runtime and ASM into the self-contained agent JAR expected by the injector:
 
 ```powershell
+New-Item -ItemType Directory -Force build\agent-jar | Out-Null
+Copy-Item runtime\build\* build\agent-jar -Recurse -Force
+Push-Location build\agent-jar
+jar xf ..\asm-9.7.1.jar
+Pop-Location
 @"
 Manifest-Version: 1.0
 Agent-Class: AirthzRuntime
 Can-Redefine-Classes: false
-Can-Retransform-Classes: false
+Can-Retransform-Classes: true
 
-"@ | Set-Content -Encoding ascii runtime\MANIFEST.MF
-jar --create --file runtime\AirthzRuntime-v3.jar --manifest runtime\MANIFEST.MF -C runtime\build .
+"@ | Set-Content -Encoding ascii build\agent-jar\MANIFEST.MF
+jar --create --file runtime\AirthzRuntime-v3.jar --manifest build\agent-jar\MANIFEST.MF -C build\agent-jar .
 ```
 
-## Build the injector
-
-Compile with the JDK's Attach API module:
+## Build and run the injector
 
 ```powershell
 New-Item -ItemType Directory -Force build\injector | Out-Null
 javac --add-modules jdk.attach -d build\injector injector\AirthzInjector.java
-```
-
-Run it from the project root so its relative DLL and JAR paths resolve:
-
-```powershell
 java --add-modules jdk.attach -cp build\injector AirthzInjector
 ```
 
-Select the Minecraft Java process, not the injector process. Only attach to a Minecraft instance you own or are authorized to modify. Do not use this project to bypass another product's authentication.
+Run from the project root so the injector's relative DLL and JAR paths resolve. Select the Minecraft Java process, not the injector process. Only attach to a Minecraft instance you own or are authorized to modify. Do not use this project to bypass another product's authentication.
 
 ## Current implementation
 
 - **Native agent:** Windows x64 JVMTI library with attach/load entry points and Minecraft class detection.
-- **Java runtime:** initializes the module registry, then discovers the Minecraft class loader and Screen class.
 - **Injector:** lists JVM processes and loads the native DLL and Java runtime into the selected JVM.
-- **Module registry:** defines the initial Crystal, Sword, Mace, Visual, and Utility categories; exposes module lookup, category filtering, enable/disable/toggle operations, and state-change listeners.
-- **Menu state:** tracks menu visibility, selected category, and per-module GLFW keybinds (Right Shift is key code 344).
-- **Settings:** provides validated boolean, numeric, and choice settings with Properties-based save/load.
+- **Keyboard hook:** ASM transformer targets Minecraft 1.21.11 intermediary `Keyboard.method_1466(JILnet/minecraft/class_11908;)V`; Right Shift (GLFW key 344) opens/closes the menu.
+- **Generated screen:** defines an Airthz Screen subclass in Minecraft's own class loader, avoiding a compile-time Fabric mod dependency.
+- **Menu:** Crystal, Sword, Mace, Visual, and Utility categories; clicking a module row toggles its registered state.
+- **Module registry:** exposes module lookup, category filtering, enable/disable/toggle operations, and state-change listeners.
+- **State/settings foundation:** stores selected category, module keybinds, and typed boolean/number/choice settings.
 - **Smoke tests:** verify registry behavior, menu state, keybinds, setting validation, and configuration persistence.
 
-The registry is deliberately independent of Minecraft classes so it can be tested and extended before UI integration. Module names are placeholders for Airthz's own implementations; no Prestige source or payload is included.
+## Known limitations and next work
 
-## Next engineering milestones
-
-1. Implement a compatible Minecraft 1.21.11 input/render integration.
-2. Connect the menu state and settings model to a Right Shift menu.
-3. Add settings controls and persist user configuration.
-4. Add and test modules individually, beginning with harmless visual features.
-
-## Important limitations
-
-The current runtime only discovers Minecraft classes; it does not yet create or display a Screen. The native agent and injector provide the loading foundation, not a working in-game interface. Rendering, key handling, settings persistence, and module behavior still need implementation and compatibility testing.
+- The first menu build is a runtime integration prototype. Confirm it against the exact OneClient Minecraft 1.21.11 JVM; if the launcher uses different mappings or class-loader visibility, adjust the transformer accordingly.
+- The initial UI has category selection and module toggles. Search, scrolling, per-module setting controls, and persisted profile loading are not wired into the screen yet.
+- The listed combat and utility modules are placeholders. Each needs a separate, tested implementation; the registry alone does not implement gameplay behavior.
+- Native render hooks, advanced visuals, and module behavior remain future work.
