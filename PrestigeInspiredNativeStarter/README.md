@@ -25,13 +25,20 @@ cmake --build build --config Release
 
 The expected output is `build\Release\Airthz.dll`.
 
-## Build the Java agent runtime
+## Build and test the Java runtime
 
-The injector expects `runtime\AirthzRuntime-v3.jar`. Build it from the runtime sources:
+The injector expects `runtime\AirthzRuntime-v3.jar`. Compile the runtime and module registry, then run the dependency-free registry smoke test:
 
 ```powershell
 New-Item -ItemType Directory -Force runtime\build | Out-Null
 javac -d runtime\build runtime\AirthzRuntime.java runtime\AirthzModuleRegistry.java
+javac -cp runtime\build -d runtime\build runtime\AirthzModuleRegistrySmokeTest.java
+java -cp runtime\build AirthzModuleRegistrySmokeTest
+```
+
+After the test passes, package the Java agent:
+
+```powershell
 @"
 Manifest-Version: 1.0
 Agent-Class: AirthzRuntime
@@ -62,18 +69,19 @@ Select the Minecraft Java process, not the injector process. Only attach to a Mi
 ## Current implementation
 
 - **Native agent:** Windows x64 JVMTI library with attach/load entry points and Minecraft class detection.
-- **Java runtime:** attaches through the Java instrumentation agent entry point and discovers the Minecraft class loader.
+- **Java runtime:** initializes the module registry, then discovers the Minecraft class loader and Screen class.
 - **Injector:** lists JVM processes and loads the native DLL and Java runtime into the selected JVM.
 - **Module registry:** defines the initial Crystal, Sword, Mace, Visual, and Utility categories; exposes module lookup, category filtering, enable/disable/toggle operations, and state-change listeners.
+- **Smoke test:** verifies category contents, case-insensitive lookup, state changes, listener notifications, and invalid module handling.
 
 The registry is deliberately independent of Minecraft classes so it can be tested and extended before UI integration. Module names are placeholders for Airthz's own implementations; no Prestige source or payload is included.
 
 ## Next engineering milestones
 
-1. Add automated tests for module registration and state changes.
+1. Add settings and keybind models to the registry.
 2. Implement a compatible Minecraft 1.21.11 input/render integration.
 3. Build the Right Shift menu and category/module controls.
-4. Add settings and implement modules individually, beginning with harmless visual features.
+4. Add and test modules individually, beginning with harmless visual features.
 
 ## Important limitations
 
