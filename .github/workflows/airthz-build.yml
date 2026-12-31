@@ -118,4 +118,5 @@ jobs:
           path: |
             build/Release/Airthz.dll
             build/injector/
+            build/package/AirthzInjector/
             PrestigeInspiredNativeStarter/runtime/AirthzRuntime-v3.jar
