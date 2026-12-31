@@ -57,6 +57,11 @@ jobs:
           java -cp "$runtime/build;$asm" AirthzModuleRegistrySmokeTest
           java -cp "$runtime/build;$asm" AirthzUiStateSmokeTest
           java -cp "$runtime/build;$asm" AirthzProfileSmokeTest
+          $testSupport = Get-ChildItem "$runtime/testsupport" -Filter "*.java" -Recurse | ForEach-Object { $_.FullName }
+          New-Item -ItemType Directory -Force "$runtime/test-build" | Out-Null
+          javac -d "$runtime/test-build" $testSupport
+          javac -cp "$runtime/build;$runtime/test-build;$asm" -d "$runtime/test-build" "$runtime/AirthzMenuIntegrationSmokeTest.java"
+          java -cp "$runtime/test-build;$runtime/build;$asm" AirthzMenuIntegrationSmokeTest
 
       - name: Package self-contained Java agent
         shell: pwsh
